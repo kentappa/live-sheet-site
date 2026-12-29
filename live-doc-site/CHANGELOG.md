@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- Load the selected published Sheet tab directly instead of relying on Google's nested viewer.
+- Request a fresh embed URL on every refresh and explain how to check for publication delays.
+
 ## 1.0.0
 
 - Package only `live-doc-site/dist` for GitHub Pages on pushes to `main` and manual deployments.

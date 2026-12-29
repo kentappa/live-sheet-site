@@ -7,9 +7,17 @@ function documentLinks(value) {
   }
   if (/^\/spreadsheets\/d\/e\/[A-Za-z0-9_-]+\/pubhtml\/?$/.test(url.pathname)) {
     const open = url.href;
-    url.searchParams.set("widget", "true");
+    const gid = url.searchParams.get("gid");
+    if (url.searchParams.get("single") === "true" && /^\d+$/.test(gid ?? "")) {
+      // Load the same tab URL that Google's publication wrapper uses internally.
+      url.pathname = url.pathname.replace(/\/$/, "") + "/sheet";
+      url.search = "";
+      url.searchParams.set("gid", gid);
+    } else {
+      url.searchParams.set("widget", "true");
+    }
     url.searchParams.set("headers", "false");
-    return { open, embed: url.href };
+    return { open, embed: url.href, isSheet: true };
   }
   const published = url.pathname.match(/^\/document\/d\/e\/([A-Za-z0-9_-]+)\/pub\/?$/);
   if (published) {
@@ -42,7 +50,9 @@ if (config.url) {
     frame.hidden = false;
     document.getElementById("empty").hidden = true;
     const reload = () => {
-      frame.src = links.embed;
+      const source = new URL(links.embed);
+      if (links.isSheet) source.searchParams.set("refresh", String(Date.now()));
+      frame.src = source.href;
       status.textContent = "Last requested at " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     };
     refresh.disabled = false;
