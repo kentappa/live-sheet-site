@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Document Library</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div><p class="eyebrow">DOCUMENT LIBRARY</p><h1 id="title">Live document</h1></div>
+    <nav aria-label="Document controls">
+      <button id="refresh" disabled>Refresh document</button>
+      <a id="open" hidden target="_blank" rel="noopener noreferrer">Open in Google Docs ↗</a>
+    </nav>
+  </header>
+  <main>
+    <div class="toolbar"><span id="status" role="status">Waiting for a document</span><label><input id="auto" type="checkbox"> Refresh every 5 minutes</label></div>
+    <section id="empty"><span class="symbol" aria-hidden="true">▤</span><h2>Your document, in one place.</h2><p>A Google Doc link needs to be connected before the document can appear here.</p></section>
+    <iframe id="document" title="Google document" hidden referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <p class="note">Google controls document access and update timing. If the document does not appear, use “Open in Google Docs”.</p>
+  </main>
+  <footer>Document Library <span>v0.1.0</span></footer>
+</body>
+</html>
