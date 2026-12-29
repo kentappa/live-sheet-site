@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0
+
+- Package only `live-doc-site/dist` for GitHub Pages on pushes to `main` and manual deployments.
+
 ## 0.2.0
 
 - Connect the public Sheet1 tab and retain Google Docs support.

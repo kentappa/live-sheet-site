@@ -16,4 +16,8 @@ Track all site source, configuration, and documentation. Commit each completed r
 
 Remote: https://github.com/kentappa/live-sheet-site
 
+## Deployment
+
+In [Pages settings](https://github.com/kentappa/live-sheet-site/settings/pages), select **GitHub Actions** as the source. Push to `main` or run **Publish live sheet** from the Actions tab. If the first run predates Pages setup, re-run it. The workflow deploys only `live-doc-site/dist` to https://kentappa.github.io/live-sheet-site/.
+
 Google embedding documentation: https://support.google.com/docs/answer/183965
