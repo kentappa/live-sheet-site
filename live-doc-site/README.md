@@ -18,6 +18,6 @@ Remote: https://github.com/kentappa/live-sheet-site
 
 ## Deployment
 
-In [Pages settings](https://github.com/kentappa/live-sheet-site/settings/pages), select **GitHub Actions** as the source. Push to `main` or run **Publish live sheet** from the Actions tab. If the first run predates Pages setup, re-run it. The workflow deploys only `live-doc-site/dist` to https://kentappa.github.io/live-sheet-site/.
+In [Pages settings](https://github.com/kentappa/live-sheet-site/settings/pages), select **GitHub Actions** as the source. Push to `main` or run **Publish live sheet** from the Actions tab. If the first run predates Pages setup, re-run it. The workflow deploys `live-doc-site/dist` to https://kentappa.github.io/live-sheet-site/ and `test-2/site` to `/test-2/`. See [Test 2 setup](../test-2/README.md) for the separate username-based viewer.
 
 Google embedding documentation: https://support.google.com/docs/answer/183965

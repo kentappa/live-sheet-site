@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+
+- Add a separate `/test-2/` viewer with username lookup for `AT`, `VJ`, `VD`, and `AD`.
+- Keep the workbook private and read the selected tab with Google Apps Script. The lookup is not authentication and requires an owner-deployed web app.
+
 ## 1.0.1
 
 - Load the selected published Sheet tab directly instead of relying on Google's nested viewer.

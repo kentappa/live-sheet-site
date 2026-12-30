@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Test 2 · Sheet viewer</title>
+  <link rel="stylesheet" href="../style.css">
+  <script src="config.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div><p class="eyebrow">USERNAME LOOKUP</p><h1>Test 2</h1></div>
+    <nav aria-label="Site navigation"><a href="../">Public viewer</a></nav>
+  </header>
+  <main>
+    <section id="empty">
+      <h2>Viewer not connected yet</h2>
+      <p>The site owner needs to connect the Google Apps Script web app before usernames can be used here.</p>
+    </section>
+    <iframe id="viewer" title="Username-based sheet viewer" hidden></iframe>
+    <p id="fallback" class="note" hidden>If the viewer does not load, <a id="open" target="_blank" rel="noopener noreferrer">open it in a new tab</a>.</p>
+  </main>
+  <footer>Test 2 <span>v1.1.0</span></footer>
+</body>
+</html>

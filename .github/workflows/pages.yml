@@ -22,8 +22,13 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/configure-pages@v5
+      - name: Assemble public files
+        run: |
+          mkdir -p "$RUNNER_TEMP/site/test-2"
+          cp -a live-doc-site/dist/. "$RUNNER_TEMP/site/"
+          cp -a test-2/site/. "$RUNNER_TEMP/site/test-2/"
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: live-doc-site/dist
+          path: ${{ runner.temp }}/site
       - id: deployment
         uses: actions/deploy-pages@v4
