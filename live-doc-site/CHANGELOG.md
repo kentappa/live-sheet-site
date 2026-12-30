@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- Fix Test 2's read-only permission mismatch by using the advanced Google Sheets service.
+
 ## 1.1.0
 
 - Add a separate `/test-2/` viewer with username lookup for `AT`, `VJ`, `VD`, and `AD`.

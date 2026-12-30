@@ -56,7 +56,7 @@
             return;
           }
           status.textContent = !data.cells.length ? 'This tab is empty.'
-            : data.truncated ? 'Showing up to 500 rows and 30 columns.' : 'Sheet loaded.';
+            : 'Sheet loaded. Showing up to 500 rows and 30 columns.';
           if (!data.cells.length) return;
           const table = document.createElement('table');
           table.createCaption().textContent = data.tab;
