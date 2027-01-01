@@ -274,21 +274,36 @@ function save_(judge, data) {
   const value = {revision: String(rows.length + 1), timestamp: new Date().toISOString(), scores: criteria.map(c => ({...c, value: scores[c.key]}))};
   const sheet = sheet_(SCORE_TABS.get(judge.judge));
   const lastRow = sheet.getLastRow();
-  initScoreSummary_(sheet, lastRow);
-  const range = sheet.getRange(lastRow + 1, 1, 1, SCORE_HEADERS.length + 1);
+  const range = sheet.getRange(lastRow + 1, 1, 1, SCORE_HEADERS.length);
   range.setNumberFormat('@').setValues([[value.timestamp, literal_(participant.id), literal_(competition), value.revision,
-    data.requestId, JSON.stringify(value.scores), scoreSummary_(value.scores)]]);
+    data.requestId, JSON.stringify(value.scores)]]);
+  // Save the official revision before touching the optional display column.
   SpreadsheetApp.flush();
-  return {saved: value};
+  return {saved: value, summaryWarning: !writeScoreSummary_(sheet, lastRow, value.scores)};
+}
+
+function writeScoreSummary_(sheet, lastRow, scores) {
+  try {
+    if (!initScoreSummary_(sheet, lastRow)) return false;
+    sheet.getRange(lastRow + 1, SCORE_HEADERS.length + 1).setNumberFormat('@').setValue(scoreSummary_(scores));
+    SpreadsheetApp.flush();
+    return true;
+  } catch {
+    console.warn('Score saved; could not update the optional score summary column.');
+    return false;
+  }
 }
 
 function initScoreSummary_(sheet, lastRow) {
   const column = SCORE_HEADERS.length + 1;
   if (sheet.getMaxColumns() < column) sheet.insertColumnAfter(column - 1);
   const header = 'score summary';
-  if (sheet.getRange(1, column).getDisplayValue() === header) return;
+  if (sheet.getRange(1, column).getDisplayValue() === header) return true;
   const target = sheet.getRange(1, column, lastRow, 1);
-  if (!target.isBlank()) fail_('Column G is already in use on your score tab. Ask the organizer to make it available for score summaries.');
+  if (!target.isBlank()) {
+    console.warn('Score saved; column G is already in use, so no score summary was written.');
+    return false;
+  }
   const summaries = [[header]];
   if (lastRow > 1) {
     for (const [raw] of sheet.getRange(2, column - 1, lastRow - 1, 1).getDisplayValues()) {
@@ -298,6 +313,7 @@ function initScoreSummary_(sheet, lastRow) {
     }
   }
   target.setNumberFormat('@').setValues(summaries);
+  return true;
 }
 
 function scoreSummary_(scores) {

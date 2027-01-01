@@ -203,7 +203,8 @@ $('scorecard').addEventListener('submit', (event) => {
     card.history.unshift(data.saved);
     session.submission = null;
     renderHistory(card.history);
-    status(`Scorecard saved. Revision ${data.saved.revision}.`);
+    status(`Scorecard saved. Revision ${data.saved.revision}.` + (data.summaryWarning
+      ? ' The optional sheet summary could not be updated. Your score is recorded.' : ''));
   });
 });
 </script>

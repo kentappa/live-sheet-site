@@ -38,7 +38,7 @@ Add at least two rows per competition, e.g. `Dance` / `rhythm` / `Rhythm` / `ope
 timestamp	participant id	competition	revision	request id	scores
 ```
 
-For a new workbook, leave the rows below the headers empty. Leave column G available: the first new score saved to each tab creates a `score summary` column and fills it for past scores. For example: `Rhythm: 8/10 · Technique: 9/10`. You can hide column F (`scores`) if you prefer, but don't delete it; the portal uses it for score history. Do not manually sort or overwrite the score rows, or use Test 2's `AT` tab for score data.
+For a new workbook, leave the rows below the headers empty. Leave column G available: the first new score saved to each tab creates a `score summary` column and fills it for past scores. If column G is occupied or the summary cannot be written, the official score still saves. For example: `Rhythm: 8/10 · Technique: 9/10`. You can hide column F (`scores`) if you prefer, but don't delete it; the portal uses it for score history. Do not manually sort or overwrite the score rows, or use Test 2's `AT` tab for score data.
 
 ## 2. Deploy Apps Script
 

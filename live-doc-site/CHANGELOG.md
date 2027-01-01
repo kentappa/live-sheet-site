@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.5
+
+- Save official scores even when the optional summary column is occupied, protected, or unavailable.
+
 ## 1.3.4
 
 - Add a readable score summary to both judge tabs and fill it for existing scores without changing the original score history.

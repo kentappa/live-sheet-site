@@ -10,7 +10,7 @@ EDGE = sys.argv[1] if len(sys.argv) > 1 else r'C:\Program Files (x86)\Microsoft\
 MOCK = r'''
 const sent = [];
 const browserCalls = [], sheetReads = [];
-let workbookOpens = 0;
+let workbookOpens = 0, protectSummary = false;
 const properties = new Map([['SPREADSHEET_ID', 'fixture']]);
 const header = ['timestamp','participant id','competition','revision','request id','scores'];
 const tabs = {
@@ -27,10 +27,14 @@ const SheetsFixture = {getSheetByName: tab => ({getLastRow: () => tabs[tab].leng
       getDisplayValues: () => {sheetReads.push(tab); return read();},
       getDisplayValue: () => read()[0]?.[0] ?? '',
       isBlank: () => read().flat().every(v => v === ''),
-      setNumberFormat: () => ({setValues: values => values.forEach((v,i) => {
-        const destination = tabs[tab][row-1+i] ??= [];
-        v.forEach((value,j) => destination[col-1+j] = value);
-      })}),
+      setNumberFormat: () => {
+        const setValues = values => values.forEach((v,i) => {
+          if (protectSummary && col === 7) throw new Error('protected range');
+          const destination = tabs[tab][row-1+i] ??= [];
+          v.forEach((value,j) => destination[col-1+j] = value);
+        });
+        return {setValues, setValue: value => setValues([[value]])};
+      },
     };
   },
 })};
@@ -101,15 +105,23 @@ const sequence = async () => {
   const criteria = session.card.criteria;
   const data = {token, competition:'Dance', id:'P1', revision:'1', criteria, scores:{rhythm:5,style:6}, requestId:crypto.randomUUID()};
   check(rpc('save',{...data,scores:{rhythm:11,style:6}}).error, 'invalid score accepted');
-  tabs.Scores_AT[0][6] = 'organizer notes';
-  check(rpc('save',data).error.includes('Column G') && tabs.Scores_AT[0][6] === 'organizer notes', 'overwrote an occupied column');
-  tabs.Scores_AT[0].length = 6;
+
   check(rpc('save',data).saved.revision === '2', 'edit failed');
   check(tabs.Scores_AT[1][5] === originalScores && tabs.Scores_AT[1][6] === 'Rhythm: 0/10 · Style: 10/10', 'old score was not backfilled safely');
   check(tabs.Scores_AT[2][6] === 'Rhythm: 5/10 · Style: 6/10', 'new revision summary missing');
   check(rpc('save',data).saved.revision === '2' && tabs.Scores_AT.length === 3, 'duplicate submission');
+  tabs.Scores_AT[0][6] = 'organizer notes';
+  const occupied = {...data,requestId:crypto.randomUUID(),revision:'2'};
+  const third = rpc('save',occupied);
+  check(third.saved.revision === '3' && third.summaryWarning && tabs.Scores_AT[0][6] === 'organizer notes', 'occupied column prevented saving or was overwritten');
+  check(rpc('save',occupied).saved.revision === '3' && tabs.Scores_AT.length === 4, 'retry duplicated an official save');
+  tabs.Scores_AT[0][6] = 'score summary';
+  protectSummary = true;
+  const fourth = rpc('save',{...data,requestId:crypto.randomUUID(),revision:'3'});
+  protectSummary = false;
+  check(fourth.saved.revision === '4' && fourth.summaryWarning && JSON.parse(tabs.Scores_AT[4][5])[0].value === 5, 'protected summary blocked official score');
   tabs.Criteria[1][3]='closed';
-  check(rpc('save',{...data,requestId:crypto.randomUUID(),revision:'2'}).error, 'closed event accepted score');
+  check(rpc('save',{...data,requestId:crypto.randomUUID(),revision:'4'}).error, 'closed event accepted score');
   rpc('requestCode',{email:'aj@example.org'});
   const ajCode = code(1);
   const saved = JSON.parse(properties.get('code:AJ'));
