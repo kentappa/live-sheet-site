@@ -34,6 +34,24 @@ function check(condition, description) { if (!condition) throw new Error(descrip
 const sequence = async () => {
   const wait = () => new Promise(resolve => setTimeout(resolve, 25));
   const code = (index) => sent[index].text.match(/\b[A-F0-9]{10}\b/)[0];
+  const logs = [];
+  const logError = console.error;
+  console.error = (line) => logs.push(line);
+  properties.set('SPREADSHEET_ID','https://docs.google.com/spreadsheets/d/private-id/edit');
+  const invalidSetup = rpc('requestCode',{email:'at@example.com'});
+  check(invalidSetup.error && !invalidSetup.error.includes('SPREADSHEET_ID'), 'setup detail exposed to visitor');
+  check(logs[0].includes('SPREADSHEET_ID must be the ID only') && !logs[0].includes('private-id'), 'invalid ID diagnosis');
+  properties.set('SPREADSHEET_ID','fixture');
+  tabs.Judges[0][0] = 'Judge';
+  rpc('requestCode',{email:'at@example.com'});
+  check(logs[1].includes('Judges row 1 must be: judge | email | comps'), 'header diagnosis');
+  tabs.Judges[0][0] = 'judge';
+  const checkQuota = MailApp.getRemainingDailyQuota;
+  MailApp.getRemainingDailyQuota = () => { throw new Error('private quota details'); };
+  rpc('requestCode',{email:'at@example.com'});
+  check(logs[2].includes('Check MailApp authorization') && !logs[2].includes('private quota details'), 'quota diagnosis');
+  MailApp.getRemainingDailyQuota = checkQuota;
+  console.error = logError;
   rpc('requestCode',{email:'unknown@example.com'});
   check(!sent.length, 'unknown email received a code');
   check(rpc('card',{}).signedOut, 'missing token accepted');

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1
+
+- Log actionable workbook and email setup failures for Final Test without exposing private values to visitors or logs.
+
 ## 1.3.0
 
 - Run Final Test entirely on Google Apps Script instead of Cloud Run.

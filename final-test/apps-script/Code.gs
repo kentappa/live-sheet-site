@@ -26,7 +26,7 @@ function rpc(action, data) {
     fail_('Invalid request.');
   } catch (error) {
     if (error.publicMessage) return {error: error.publicMessage, signedOut: error.signedOut};
-    console.error('Portal request failed: ' + error.name);
+    console.error('Portal request failed: ' + (error.setupHint || 'Unexpected Apps Script error.'));
     return {error: 'The portal could not complete your request. Try again or contact the organizer.'};
   }
 }
@@ -43,22 +43,38 @@ function locked_(fn) {
 
 function props_() { return PropertiesService.getScriptProperties(); }
 
+function setupError_(hint) {
+  return Object.assign(new Error('Portal setup error'), {setupHint: hint});
+}
+
 function sheet_(tab) {
-  const id = props_().getProperty('SPREADSHEET_ID');
-  if (!id) throw new Error('Missing spreadsheet configuration');
-  const sheet = SpreadsheetApp.openById(id).getSheetByName(tab);
-  if (!sheet) throw new Error('Missing workbook tab');
+  const id = (props_().getProperty('SPREADSHEET_ID') || '').trim();
+  if (!id) throw setupError_('SPREADSHEET_ID is missing in Script properties.');
+  if (!/^[A-Za-z0-9_-]+$/.test(id)) throw setupError_('SPREADSHEET_ID must be the ID only, not the full URL.');
+  let workbook;
+  try {
+    workbook = SpreadsheetApp.openById(id);
+  } catch {
+    throw setupError_('Could not open the workbook. Check the spreadsheet ID, owner access, and spreadsheet permission.');
+  }
+  const sheet = workbook.getSheetByName(tab);
+  if (!sheet) throw setupError_(`Workbook tab missing: ${tab}.`);
   return sheet;
 }
 
 function records_(tab, columns) {
   const sheet = sheet_(tab);
   const count = sheet.getLastRow();
-  if (!count) throw new Error('Missing workbook headers');
-  const [headers, ...rows] = sheet.getRange(1, 1, count, columns.length).getDisplayValues();
-  if (!columns.every((column, i) => headers[i] === column)) {
-    throw new Error('Missing or duplicate workbook headers');
+  const headerError = () => setupError_(`${tab} row 1 must be: ${columns.join(' | ')}.`);
+  if (!count) throw headerError();
+  let values;
+  try {
+    values = sheet.getRange(1, 1, count, columns.length).getDisplayValues();
+  } catch {
+    throw setupError_(`Could not read workbook tab: ${tab}.`);
   }
+  const [headers, ...rows] = values;
+  if (!columns.every((column, i) => headers[i] === column)) throw headerError();
   return rows.filter(row => row.some(Boolean)).map(row => Object.fromEntries(headers.map((h, i) => [h, row[i]])));
 }
 
@@ -89,7 +105,17 @@ function requestCode_(data) {
     const previous = state_(key);
     const windowStart = previous && now - previous.windowStart < 24 * 60 * MINUTE ? previous.windowStart : now;
     const sent = previous && windowStart === previous.windowStart ? previous.sent : 0;
-    if ((previous && now - previous.at < 2 * MINUTE) || sent >= 10 || MailApp.getRemainingDailyQuota() < 1) return '';
+    if ((previous && now - previous.at < 2 * MINUTE) || sent >= 10) return '';
+    let quota;
+    try {
+      quota = MailApp.getRemainingDailyQuota();
+    } catch {
+      throw setupError_('Could not check email quota. Check MailApp authorization for the deployment owner.');
+    }
+    if (quota < 1) {
+      console.warn('Sign-in email not sent: daily Apps Script email quota is exhausted.');
+      return '';
+    }
     const code = (Utilities.getUuid().slice(0, 8) + Utilities.getUuid().slice(0, 2)).toUpperCase();
     const salt = Utilities.getUuid();
     store_(key, {email, windowStart, sent: sent + 1, at: now, attempts: 0, salt, digest: hash_(salt + code)});
