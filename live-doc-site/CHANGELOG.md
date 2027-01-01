@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0
+
+- Simplify the Judges Portal header and add the circular foundation mark.
+- List participant names by competition while keeping search and individual scorecards.
+- Offer optional Google account sign-in alongside email codes.
+
 ## 1.3.5
 
 - Save official scores even when the optional summary column is occupied, protected, or unavailable.

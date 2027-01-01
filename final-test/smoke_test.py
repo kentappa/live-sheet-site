@@ -40,6 +40,12 @@ const SheetsFixture = {getSheetByName: tab => ({getLastRow: () => tabs[tab].leng
 })};
 const SpreadsheetApp = {openById: () => {workbookOpens++; return SheetsFixture;}, flush() {}};
 const LockService = {getScriptLock: () => ({tryLock: () => true, releaseLock() {}})};
+const cached = new Map();
+const CacheService = {getScriptCache:()=>({get:k=>cached.get(k),put:(k,v)=>cached.set(k,v),remove:k=>cached.delete(k)})};
+const ScriptApp = {getService:()=>({getUrl:()=> 'https://script.google.com/macros/s/fixture/exec'})};
+const HtmlService = {createHtmlOutput:text=>({text,setTitle(){return this;}})};
+let googleIdentity = {email:'at@gmail.com',email_verified:true};
+const UrlFetchApp = {fetch:(url,options)=>({getResponseCode:()=>200,getContentText:()=>JSON.stringify(url.endsWith('/token') ? {access_token:'fixture'} : googleIdentity)})};
 const MailApp = {getRemainingDailyQuota: () => 100, sendEmail: (email, subject, text) => sent.push({email,text})};
 const Utilities = {getUuid: () => crypto.randomUUID(), DigestAlgorithm:{SHA_256:0}, computeDigest: (_, v) => v, base64EncodeWebSafe: v => v};
 const google = {script:{run:{withFailureHandler(){return this;},withSuccessHandler(fn){this.onSuccess=fn;return this;},rpc(action,data){browserCalls.push(action);const call=this.onSuccess;Promise.resolve().then(()=>call(rpc(action,data)));}}}};
@@ -82,6 +88,10 @@ const sequence = async () => {
   $('code-form').requestSubmit();
   await wait();
   check(!$('workspace').hidden, 'verify code UI');
+  check($('roster').querySelector('button')?.textContent === 'Sample Judge Entry' && $('roster').querySelectorAll('button').length === 1, 'competition roster should show only names');
+  $('roster').querySelector('button').click();
+  await wait();
+  check(!$('scorecard').hidden && $('person').textContent === 'Sample Judge Entry', 'roster scorecard failed');
   const token = session.token;
   check(rpc('verifyCode',{email:'at@example.com',code:code(0)}).error, 'code reuse accepted');
   check(rpc('card',{token,competition:'Music',id:'P2'}).error, 'unassigned competition leak');
@@ -147,6 +157,21 @@ const sequence = async () => {
   $('sign-out').click();
   await wait();
   check(!$('person').textContent && rpc('card',{token}).signedOut, 'sign-out failed');
+  check(!rpc('loginOptions',{}).google, 'unconfigured Google button');
+  properties.set('GOOGLE_CLIENT_ID','fake-client');
+  properties.set('GOOGLE_CLIENT_SECRET','fake-secret');
+  tabs.Judges[1][1] = 'at@gmail.com';
+  const flow = rpc('googleStart',{});
+  check(rpc('googleFinish',flow).pending, 'OAuth completed before callback');
+  check(doGet({parameter:{state:flow.state,code:'fixture'}}).text.includes('verified your account'), 'OAuth callback failed');
+  check(rpc('googleFinish',{state:flow.state,pollSecret:crypto.randomUUID()+crypto.randomUUID()}).pending, 'OAuth flow not bound to originating browser');
+  const signedIn = rpc('googleFinish',flow);
+  check(signedIn.judge === 'AT' && rpc('roster',{token:signedIn.token,competition:'Dance'}).participants.length === 2, 'OAuth allowlist or roster failed');
+  check(rpc('googleFinish',flow).pending, 'OAuth completion reused');
+  const denied = rpc('googleStart',{});
+  googleIdentity = {email:'other@gmail.com',email_verified:true};
+  doGet({parameter:{state:denied.state,code:'fixture'}});
+  check(rpc('googleFinish',denied).error.includes('not approved'), 'unapproved Google judge admitted');
   document.body.dataset.result='passed';
 };
 sequence().catch(error => {document.body.dataset.result='failed';document.body.dataset.error=error.message;});
@@ -160,7 +185,7 @@ def read(name):
 with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
     root = pathlib.Path(folder)
     html = read('Index.html').replace("<?!= include_('Styles'); ?>", read('Styles.html'))
-    html = html.replace("<?!= include_('Client'); ?>", f'<script>{MOCK}\n{read("Code.gs")}</script>\n{read("Client.html")}\n<script>{TEST}</script>')
+    html = html.replace("<?!= include_('Client'); ?>", f'<script>{MOCK}\n{read("Code.gs")}\n{read("GoogleAuth.gs")}</script>\n{read("Client.html")}\n<script>{TEST}</script>')
     page = root / 'smoke.html'
     page.write_text(html, encoding='utf8')
     for width in (390, 1200):

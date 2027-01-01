@@ -3,6 +3,7 @@
 
 const $ = (id) => document.getElementById(id);
 const session = { token: '', generation: 0, pending: false, card: null, submission: null };
+let googleFlow;
 const status = (message) => {
   $('status').textContent = message;
   $('status').hidden = !message;
@@ -31,6 +32,9 @@ function reset(message = '') {
   $('query').value = '';
   $('competition').replaceChildren();
   $('results').replaceChildren();
+  $('roster').replaceChildren();
+  $('roster-status').textContent = '';
+  clearGoogleFlow();
   clearCard();
 
   status(message);
@@ -86,16 +90,98 @@ $('code-form').addEventListener('submit', (event) => {
     status('Verifying your code…');
     const data = await api('verifyCode', {email, code});
     if (!current()) return;
-    session.token = data.token;
-    $('code').value = '';
-    $('judge').textContent = `JUDGE ${data.judge}`;
-    for (const name of data.competitions) $('competition').add(new Option(name, name));
-    $('signin').hidden = true;
-    $('workspace').hidden = $('sign-out').hidden = false;
-    $('search').querySelector('button').disabled = !data.competitions.length;
-    status(data.competitions.length ? '' : 'No competitions are assigned to this account yet.');
+    await openWorkspace(data, current);
   });
 });
+
+async function openWorkspace(data, current) {
+  clearGoogleFlow();
+  session.token = data.token;
+  $('code').value = '';
+  $('judge').textContent = `JUDGE ${data.judge}`;
+  $('competition').replaceChildren(...data.competitions.map(name => new Option(name, name)));
+  $('signin').hidden = true;
+  $('workspace').hidden = $('sign-out').hidden = false;
+  $('search').querySelector('button').disabled = !data.competitions.length;
+  status(data.competitions.length ? '' : 'No competitions are assigned to this account yet.');
+  if (data.competitions.length) await loadRoster(current);
+}
+
+function clearGoogleFlow() {
+  googleFlow = null;
+  $('google-link').hidden = true;
+  $('google-link').removeAttribute('href');
+}
+
+$('google-start').addEventListener('click', () => {
+  clearGoogleFlow();
+  run(async (current) => {
+    const data = await api('googleStart');
+    if (!current()) return;
+    googleFlow = data;
+    $('google-link').href = data.url;
+    $('google-link').hidden = false;
+    status('Open Google sign-in to choose your approved account.');
+  });
+});
+
+$('google-link').addEventListener('click', () => {
+  const flow = googleFlow;
+  if (!flow || flow.polling) return;
+  flow.polling = true;
+  const deadline = Date.now() + 300000;
+  status('Finish signing in with Google in the new tab.');
+  async function poll() {
+    if (flow !== googleFlow) return;
+    if (Date.now() >= deadline) {
+      clearGoogleFlow();
+      status('Google sign-in timed out. Try again or use an email code.');
+      return;
+    }
+    if (session.pending) {
+      setTimeout(poll, 3000);
+      return;
+    }
+    await run(async (current) => {
+      try {
+        const data = await api('googleFinish', {state: flow.state, pollSecret: flow.pollSecret});
+        if (!current() || flow !== googleFlow) return;
+        if (data.pending) setTimeout(poll, 3000);
+        else await openWorkspace(data, current);
+      } catch (error) {
+        clearGoogleFlow();
+        throw error;
+      }
+    });
+  }
+  setTimeout(poll, 2000);
+});
+
+api('loginOptions').then(options => { $('google-option').hidden = !options.google; }).catch(() => {});
+
+async function loadRoster(current) {
+  const competition = $('competition').value;
+  $('roster').replaceChildren();
+  $('roster-status').textContent = 'Loading participants…';
+  try {
+    const data = await api('roster', {competition});
+    if (!current()) return;
+    const fragment = document.createDocumentFragment();
+    for (const {name, id} of data.participants) {
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+      button.textContent = name;
+      button.addEventListener('click', () => run(active => openParticipant(competition, id, active)));
+      item.append(button);
+      fragment.append(item);
+    }
+    $('roster').append(fragment);
+    $('roster-status').textContent = data.participants.length ? 'Choose a name to open the scorecard.' : 'No participants in this competition.';
+  } catch (error) {
+    if (current()) $('roster-status').textContent = 'Could not load the participant list.';
+    throw error;
+  }
+}
 
 function renderHistory(history) {
   $('history').hidden = !history.length;
@@ -153,6 +239,7 @@ $('competition').addEventListener('change', () => {
   clearCard();
   $('results').replaceChildren();
   status('');
+  run(loadRoster);
 });
 async function openParticipant(competition, id, current) {
   clearCard();

@@ -5,7 +5,8 @@ const MINUTE = 60000;
 let workbookForRequest;
 const sheetsForRequest = new Map();
 
-function doGet() {
+function doGet(event) {
+  if (event?.parameter?.state) return googleCallback_(event.parameter);
   return HtmlService.createTemplateFromFile('Index').evaluate()
     .setTitle('Final Test · Judges Portal')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
@@ -17,6 +18,9 @@ function include_(file) { return HtmlService.createHtmlOutputFromFile(file).getC
 function rpc(action, data) {
   try {
     data = data && typeof data === 'object' ? data : {};
+    if (action === 'loginOptions') return {google: Boolean(googleConfig_())};
+    if (action === 'googleStart') return googleStart_();
+    if (action === 'googleFinish') return googleFinish_(data);
     if (action === 'requestCode') return requestCode_(data);
     if (action === 'verifyCode') return verifyCode_(data);
     if (action === 'signOut') return signOut_(data.token);
@@ -24,6 +28,7 @@ function rpc(action, data) {
     const judge = judge_(data.token);
     if (action === 'me') return profile_(judge);
     if (action === 'search') return search_(judge, data);
+    if (action === 'roster') return roster_(judge, data);
     if (action === 'card') return card_(judge, data);
     fail_('Invalid request.');
   } catch (error) {
@@ -159,10 +164,14 @@ function verifyCode_(data) {
     delete record.digest;
     delete record.salt;
     store_(key, record);
-    const secret = Utilities.getUuid() + Utilities.getUuid();
-    store_('session:' + judge.judge, {email, digest: hash_(secret), until: now + 4 * 60 * MINUTE});
-    return {...profile_(judge), token: judge.judge + '.' + secret};
+    return issueSession_(judge, email);
   });
+}
+
+function issueSession_(judge, email) {
+  const secret = Utilities.getUuid() + Utilities.getUuid();
+  store_('session:' + judge.judge, {email, digest: hash_(secret), until: Date.now() + 4 * 60 * MINUTE});
+  return {...profile_(judge), token: judge.judge + '.' + secret};
 }
 
 function session_(token) {
@@ -206,6 +215,13 @@ function participant_(competition, id) {
   const row = participants_(competition).find(person => person.id === id);
   if (!row) fail_('Participant not found in this competition.');
   return row;
+}
+
+function roster_(judge, data) {
+  const competition = competition_(judge, data);
+  return {participants: participants_(competition)
+    .map(({id, name}) => ({id, name}))
+    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id))};
 }
 
 function search_(judge, data) {

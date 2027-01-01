@@ -8,13 +8,42 @@
   <?!= include_('Styles'); ?>
 </head>
 <body>
-  <header class="masthead"><div class="wrap bar"><div><div class="eyebrow">FINAL TEST / EVENT OPERATIONS</div><h1>Judges Portal</h1></div><button id="sign-out" class="quiet" hidden>Sign out</button></div></header>
+  <header class="masthead"><div class="wrap bar">
+    <h1>Ju</h1>dges Portal</h1>
+    <div class="header-tools">
+      <button id="sign-out" class="quiet" hidden>Sign out</button>
+      <svg class="brand-logo" viewBox="0 0 100 100" role="img" aria-label="Light of the Self Foundation · Atmajyoti Vishwa Gurukul">
+        <defs>
+          <path id="logo-top" d="M 10,55 A 40,40 0 1,1 90,55"</defs>/>
+          <path id="logo-bottom" d="M 15,70 A 40,40 0 0,0 85,70"/>
+          <path id="logo-petal" d="M50 20C46 26 39 28 42 34C44 39 56 39 58 34C61 28 54 26 50 20Z"/>
+          <clipPath id="logo-edge"><circle cx="50" cy="50" r="49"/></clipPath>
+        </defs>
+        <g clip-path="url(#logo-edge)">
+          <circle cx="50" cy="50" r="49" fill="#f1f1f1"/>
+          <path d="M0 57Q50 94 100 57V100H0Z" fill="#0c4395"/>
+          <circle cx="50" cy="51" r="36" fill="#efb719"/>
+          <g fill="#1e51a2"><use href="#logo-petal"/><use href="#logo-petal" transform="rotate(45 50 51)"/><use href="#logo-petal" transform="rotate(90 50 51)"/><use href="#logo-petal" transform="rotate(135 50 51)"/><use href="#logo-petal" transform="rotate(180 50 51)"/><use href="#logo-petal" transform="rotate(225 50 51)"/><use href="#logo-petal" transform="rotate(270 50 51)"/><use href="#logo-petal" transform="rotate(315 50 51)"/></g>
+          <circle cx="50" cy="51" r="18" fill="#2261bb" stroke="white" stroke-width=".8"/>
+          <path d="M50 62C27 48 42 40 50 48C58 40 73 48 50 62Z" fill="white"/>
+          <path d="M50 47C45 44 50 41 50 38C53 41 53 45 50 47Z" fill="#ffc21f"/>
+          <text font-family="Georgia,serif" font-size="4.6" font-weight="bold" letter-spacing=".65"><textPath href="#logo-top" startOffset="50%" text-anchor="middle">LIGHT OF THE SELF FOUNDATION</textPath></text>
+          <text fill="white" font-size="4.2"><textPath href="#logo-bottom" startOffset="50%" text-anchor="middle">Atmajyoti Vishwa Gurukul</textPath></text>
+        </g>
+      </svg>
+    </div>
+  </div></header>
   <main class="wrap">
     <p id="status" class="notice" role="status" aria-live="polite" hidden></p>
     <section id="signin" class="panel welcome">
       <div class="eyebrow">JUDGES ONLY</div>
       <h2>Ready to judge?</h2>
-      <p>Enter the email address approved by your event organizer. We’ll send a one-time sign-in code.</p>
+      <div id="google-option" hidden>
+        <button id="google-start" type="button">Continue with Google</button>
+        <a id="google-link" target="_blank" rel="noopener noreferrer" hidden></a>Open Google sign-in in a new tab</a>
+        <p></p>Or use a code sent to your approved email address.</p>
+      </div>
+      <p>Enter the em</p>ail address approved by your event organizer. We’ll send a one-time sign-in code.</p>
       <form id="email-form" class="signin-form">
         <label>Email address<input id="email" type="email" maxlength="254" required autocomplete="email"></label>
         <button id="send-code">Send sign-in code</button>
@@ -31,7 +60,12 @@
           <label>Name or ID<input id="query" type="search" maxlength="100" required></label>
           <button>Search</button>
         </form>
-        <ul id="results" class="results" aria-label="Participants"></ul>
+        <ul id="results" class="results" aria-label="Search results"></ul>
+        <section class="roster" aria-labelledby="roster-title">
+          <h3 id="roster-title">Competition participants</h3>
+          <p id="roster-status" role="status"></p>
+          <ul id="roster" class="results" aria-label="Competition participants"></ul>
+        </section>
       </div>
       <div class="cards" id="cards" hidden>
         <section class="panel"><div class="eyebrow">PARTICIPANT</div><h2 id="person"></h2>
@@ -46,7 +80,7 @@
       </div>
     </section>
   </main>
-  <footer class="wrap">Final Test · v1.3.5</footer>
+  <footer class="wrap">Final Test · v1.4.0</footer>
   <?!= include_('Client'); ?>
 </body>
 </html>

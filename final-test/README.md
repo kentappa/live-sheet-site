@@ -1,6 +1,6 @@
 # Final Test · Judges Portal
 
-The app runs entirely in Google Apps Script, with no Cloud Run, billing account, OAuth client setup, or extra hosting provider. Judges use their existing email inboxes (Gmail is not required). GitHub is the source and version history; it does not host the live participant data or portal. Free Apps Script has daily send and execution quotas, so use sample data first and confirm the owner's quota before the event.
+The app runs entirely in Google Apps Script, with no Cloud Run, billing account, or extra hosting provider. Email-code sign-in needs no OAuth client setup; Google account sign-in is optional. Judges use their existing email inboxes (Gmail is not required). GitHub is the source and version history; it does not host the live participant data or portal. Free Apps Script has daily send and execution quotas, so use sample data first and confirm the owner's quota before the event.
 
 ## 1. Prepare the workbook
 
@@ -43,11 +43,18 @@ For a new workbook, leave the rows below the headers empty. Leave column G avail
 ## 2. Deploy Apps Script
 
 1. Sign in to [script.google.com](https://script.google.com/) with the account that owns the workbook. Click **New project** and name it **Final Test Judges Portal**. **Do not reuse the Test 2 script project.**
-2. In the Editor, replace the default `Code.gs` with the repository's [`Code.gs`](apps-script/Code.gs). Use **+ → HTML** to create three HTML files named **Index**, **Client**, and **Styles**, then paste the matching [`Index.html`](apps-script/Index.html), [`Client.html`](apps-script/Client.html), and [`Styles.html`](apps-script/Styles.html) into them.
+2. In the Editor, replace the default `Code.gs` with the repository's [`Code.gs`](apps-script/Code.gs). Use **+ → Script** to create `GoogleAuth` and paste [`GoogleAuth.gs`](apps-script/GoogleAuth.gs). Use **+ → HTML** to create three HTML files named **Index**, **Client**, and **Styles**, then paste the matching [`Index.html`](apps-script/Index.html), [`Client.html`](apps-script/Client.html), and [`Styles.html`](apps-script/Styles.html) into them.
 3. In **Project Settings** (gear icon), enable **Show “appsscript.json” manifest file in editor**. Under **Script properties**, add `SPREADSHEET_ID` and set it to the section of the workbook URL between `/d/` and `/edit`. Keep the workbook ID in Apps Script; don't put it in GitHub.
 4. Back in the Editor, paste the repository's [`appsscript.json`](apps-script/appsscript.json) into the manifest and save all files. The owner grants spreadsheet access to save scores and permission to send sign-in emails.
 5. Choose **Deploy → New deployment → Web app**. Set **Execute as: Me** and **Who has access: Anyone**. Authorize it with the workbook owner's account. This makes only the sign-in page public, not the workbook. If an organization account does not permit **Anyone** deployments, check with your administrator or deploy from an account that allows them. Use the default Apps Script-managed project; do not create or link a Google Cloud project.
 6. Copy the `/exec` URL and open it in an incognito window. Enter the email for `AT`, check the inbox and spam folder, and paste the code. Repeat for `AJ`. Give judges the `/exec` URL directly. For future code updates, use **Deploy → Manage deployments → Edit → New version** to keep the same URL.
+
+## Optional: enable Continue with Google
+
+1. In [Google Auth Platform](https://console.cloud.google.com/auth/overview), select or create a Cloud project for an OAuth client. No billing, hosted service, or Sheets API is needed for this client. Keep your Apps Script project on its existing managed project; don't link it to the OAuth client's project.
+2. Set the app's audience to **External** for personal Gmail accounts. If the OAuth app is in testing, add the judges as test users. Create a **Web application** client and add the exact deployed Apps Script `/exec` URL under **Authorized redirect URIs** (not JavaScript origins).
+3. In the Final Test Apps Script **Project Settings → Script properties**, add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from the OAuth client. Never put the secret in Git or HTML. Redeploy the updated files as a **New version** and approve the external-request permission if prompted. Check with the same `/exec` URL that was registered as the redirect URI.
+4. Test in a private window: click **Continue with Google**, open the Google sign-in link, choose an approved Gmail or Google Workspace account, then return to the portal. The `Judges` tab still controls who is allowed. Non-Gmail addresses that Google does not host should use the email-code option. Remove either property to hide the Google option again.
 
 ## 3. Test before using real data
 
