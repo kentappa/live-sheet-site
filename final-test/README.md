@@ -1,12 +1,12 @@
 # Final Test · Judges Portal
 
-A separate, responsive judges app for the same restricted Google workbook. GitHub stores the source, not the workbook or the running portal. Deploy this service independently of the public GitHub Pages viewer.
+The app runs entirely in Google Apps Script, with no Cloud Run, billing account, OAuth client setup, or extra hosting provider. Judges use their existing email inboxes (Gmail is not required). GitHub is the source and version history; it does not host the live participant data or portal. Free Apps Script has daily send and execution quotas, so use sample data first and confirm the owner's quota before the event.
 
-## 1. Get the workbook ready
+## 1. Prepare the workbook
 
-**Before adding real participant data:** keep general access **Restricted**, stop **Publish to web** for the workbook, and disable the old anonymous Test 2 Apps Script deployment if it still points to this workbook. Check the old published URL and anonymous `/exec` URL in an incognito window. If the original public viewer needs to stay online, give it a separate workbook with public-only data. Don't share this workbook directly with judges.
+**Before adding real participant data:** keep the workbook **Restricted**, stop **Publish to web**, and disable the old Test 2 deployment if it points to this workbook. Check the old public URLs in an incognito window. If you need to keep the original public viewer, move it to a separate workbook containing public-only data. Do not share this restricted workbook directly with judges.
 
-Create the following tabs. Paste the header lines into row 1, starting at A1 (the separators are tabs):
+Use these tabs and header rows (paste the tab-separated headers into A1):
 
 **Master**
 
@@ -14,7 +14,7 @@ Create the following tabs. Paste the header lines into row 1, starting at A1 (th
 id	name	ph no	email id	dob	comps
 ```
 
-Use a unique, stable `id` for every participant, e.g. `P001`. Format IDs and phone numbers as plain text to preserve leading zeroes. Put all competitions in the `comps` cell, e.g. `Dance, Music`. Competition names must match `Judges` and `Criteria` exactly; don't use commas within a competition name. Use an unambiguous date format, e.g. `2000-12-31`.
+Use unique, stable IDs like `P001`, and format IDs and phone numbers as plain text. Put multiple competitions in the same `comps` cell, e.g. `Dance, Music`. Competition names must match `Judges` and `Criteria` exactly. Use unambiguous dates such as `2000-12-31`.
 
 **Judges**
 
@@ -22,7 +22,7 @@ Use a unique, stable `id` for every participant, e.g. `P001`. Format IDs and pho
 judge	email	comps
 ```
 
-Add one row for `AT` and one for `AJ`. Enter their real Gmail or Google Workspace email and their comma-separated competition assignments. Each judge label and email must be unique. Judges don't enter `AT` or `AJ` to log in; these are internal labels. Personal non-Gmail addresses without a Workspace account aren't supported by this verification policy.
+Add one row for `AT` and one for `AJ` with an email address each judge controls and their assigned competitions. Use ordinary email addresses, not group addresses or aliases that deliver to multiple people. Each label and email must be unique.
 
 **Criteria**
 
@@ -30,27 +30,27 @@ Add one row for `AT` and one for `AJ`. Enter their real Gmail or Google Workspac
 competition	criterion id	label	status
 ```
 
-Add at least two rows per competition. For example: `Dance` / `rhythm` / `Rhythm` / `open`. Assign a unique stable criterion ID within each competition. Scores are integers from 0–10. Add rows to add criteria, edit labels to rename them, or remove rows to retire criteria. Use a **new ID** if a criterion changes meaning. Set any criterion status for a competition to `closed` to stop score writes while leaving its scores visible. All criteria must be `open` to score.
+Add at least two rows per competition, e.g. `Dance` / `rhythm` / `Rhythm` / `open`. Each criterion needs a unique stable ID within its competition. Add rows to add criteria, edit labels to rename them, or remove rows to retire them. Use a new ID if a criterion changes meaning. Set a criterion status to `closed` to stop score writes for the whole competition. Scores are whole numbers from 0 to 10.
 
-**Scores_AT** and **Scores_AJ** (both need the same headers)
+**Scores_AT** and **Scores_AJ** (same header line for both)
 
 ```text
 timestamp	participant id	competition	revision	request id	scores
 ```
 
-Leave the rows beneath the headers empty. Don't reuse Test 2's `AT` tab or manually sort, overwrite, or delete score rows. The app appends each revision and retains the labels used at the time of scoring.
+Leave the rows below the headers empty. Do not manually sort or overwrite the score rows, or use Test 2's `AT` tab for score data.
 
-## 2. Configure Google Cloud
+## 2. Deploy Apps Script
 
-1. Create or select a Google Cloud project with billing, then enable Cloud Run, Cloud Build, Artifact Registry, Google Sheets API, and IAM Service Account Credentials API. Use Cloud billing alerts and check your quota before the event.
-2. Create two service accounts: a Cloud Run runtime account and a separate Sheets writer account. Share **only this private workbook** with the Sheets writer as **Editor**. On the writer account, grant the runtime account **Service Account Token Creator**. No downloaded service-account keys are needed.
-3. Create a web OAuth client under [Google Auth Platform](https://console.cloud.google.com/auth/overview). Use an external audience so personal Gmail accounts can sign in. Add both judges as Google OAuth test users if the app is in testing mode. The portal only requests Google sign-in; workbook access comes from the separate writer account.
-4. Deploy this directory (`final-test`) to Cloud Run from source or via its `Dockerfile`. Set `GOOGLE_CLIENT_ID` (the web OAuth client ID), `SPREADSHEET_ID` (part of the workbook URL between `/d/` and `/edit`), and `SHEETS_WRITER_ACCOUNT` (the writer account's email) as service configuration, not in Git. Use the runtime account created in step 2. Allow unauthenticated access to the **Cloud Run service** so browsers can load the sign-in page; the app denies data requests without an approved Google account.
-5. Set **maximum instances to 1** at the service level and **concurrency to 1**. Run one worker as in the supplied Dockerfile. This test setup serializes writes in one process and is subject to Google Sheets API quotas. Sheets does not provide transactional row locking; don't split traffic between revisions, or roll out updates while judges are scoring. Before a larger event, use a transactional datastore if simultaneous writers or stricter audit guarantees are needed.
-6. In the OAuth client's **Authorized JavaScript origins**, add the exact HTTPS origin from Cloud Run, without a path or trailing slash. Open that URL in a private browser and sign in with each test account.
+1. Sign in to [script.google.com](https://script.google.com/) with the account that owns the workbook. Click **New project** and name it **Final Test Judges Portal**. **Do not reuse the Test 2 script project.**
+2. In the Editor, replace the default `Code.gs` with the repository's [`Code.gs`](apps-script/Code.gs). Use **+ → HTML** to create three HTML files named **Index**, **Client**, and **Styles**, then paste the matching [`Index.html`](apps-script/Index.html), [`Client.html`](apps-script/Client.html), and [`Styles.html`](apps-script/Styles.html) into them.
+3. In **Project Settings** (gear icon), enable **Show “appsscript.json” manifest file in editor**. Under **Script properties**, add `SPREADSHEET_ID` and set it to the section of the workbook URL between `/d/` and `/edit`. Keep the workbook ID in Apps Script; don't put it in GitHub.
+4. Back in the Editor, paste the repository's [`appsscript.json`](apps-script/appsscript.json) into the manifest and save all files. The owner grants spreadsheet access to save scores and permission to send sign-in emails.
+5. Choose **Deploy → New deployment → Web app**. Set **Execute as: Me** and **Who has access: Anyone**. Authorize it with the workbook owner's account. This makes only the sign-in page public, not the workbook. If an organization account does not permit **Anyone** deployments, check with your administrator or deploy from an account that allows them. Use the default Apps Script-managed project; do not create or link a Google Cloud project.
+6. Copy the `/exec` URL and open it in an incognito window. Enter the email for `AT`, check the inbox and spam folder, and paste the code. Repeat for `AJ`. Give judges the `/exec` URL directly. For future code updates, use **Deploy → Manage deployments → Edit → New version** to keep the same URL.
 
-## 3. Test before judging
+## 3. Test before using real data
 
-With synthetic entries, test these flows on a laptop and a phone: search by name and ID, check all six participant fields, switch competitions, save 0 and 10, revise a score, and close a competition. Verify that a third email is denied and that a judge can't open an unassigned competition or see the other judge's history. Restarting a browser or signing out clears the credentials and participant data from the app.
+Use sample participants. Verify that an unapproved email never receives a code, each judge sees only assigned competitions and their own scores, and score revisions stay in history. Try on a phone and a laptop. Codes expire after 10 minutes and allow at most five attempts. The app waits at least two minutes between emails to a judge and caps sends at ten per rolling 24-hour window per judge, subject to the owner's Apps Script email quota. A login lasts up to four hours; signing in again replaces the previous session. Judges should sign out on shared devices.
 
-The repository's automated tests exercise the API against a mocked workbook and identity verifier. Run `pip install -r requirements.txt` and `python -m unittest -v` from this directory. A successful mock test does not verify your real OAuth or Google Sheets setup.
+Run `python smoke_test.py` from `final-test/` with Microsoft Edge installed (or pass its executable path). Local mock tests exercise code delivery, verification and score handling without sending email or touching a real workbook. They do not replace testing the deployed `/exec` with sample data.

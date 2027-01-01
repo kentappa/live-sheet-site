@@ -1,6 +1,0 @@
-*
-!requirements.txt
-!server.py
-!public/
-!public/**
-!Dockerfile

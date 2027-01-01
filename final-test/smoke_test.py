@@ -1,0 +1,109 @@
+"""Test the Apps Script app in Edge with local fakes (no Google calls)."""
+import pathlib
+import subprocess
+import sys
+import tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parent / 'apps-script'
+EDGE = sys.argv[1] if len(sys.argv) > 1 else r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+
+MOCK = r'''
+const sent = [];
+const properties = new Map([['SPREADSHEET_ID', 'fixture']]);
+const header = ['timestamp','participant id','competition','revision','request id','scores'];
+const tabs = {
+  Judges:[['judge','email','comps'],['AT','at@example.com','Dance'],['AJ','aj@example.org','Dance, Music']],
+  Master:[['id','name','ph no','email id','dob','comps'],['P1','Sample Judge Entry','555','p@example.com','2000-01-01','Dance'],['P2','Music Entry','','','','Music']],
+  Criteria:[['competition','criterion id','label','status'],['Dance','rhythm','Rhythm','open'],['Dance','style','Style','open']],
+  Scores_AT:[header], Scores_AJ:[header],
+};
+const PropertiesService = {getScriptProperties: () => ({getProperty: k => properties.get(k), setProperty: (k,v) => properties.set(k,v), deleteProperty: k => properties.delete(k)})};
+const SheetsFixture = {getSheetByName: tab => ({getLastRow: () => tabs[tab].length, getRange: (row, col, n, width) => ({
+  getDisplayValues: () => tabs[tab].slice(row-1,row-1+n).map(v => Array.from({length:width}, (_,i) => v[i+col-1] ?? '')),
+  setNumberFormat: () => ({setValues: ([v]) => {tabs[tab][row-1] = v;}}),
+})})};
+const SpreadsheetApp = {openById: () => SheetsFixture, flush() {}};
+const LockService = {getScriptLock: () => ({tryLock: () => true, releaseLock() {}})};
+const MailApp = {getRemainingDailyQuota: () => 100, sendEmail: (email, subject, text) => sent.push({email,text})};
+const Utilities = {getUuid: () => crypto.randomUUID(), DigestAlgorithm:{SHA_256:0}, computeDigest: (_, v) => v, base64EncodeWebSafe: v => v};
+const google = {script:{run:{withFailureHandler(){return this;},withSuccessHandler(fn){this.onSuccess=fn;return this;},rpc(action,data){const call=this.onSuccess;Promise.resolve().then(()=>call(rpc(action,data)));}}}};
+'''
+
+TEST = r'''
+function check(condition, description) { if (!condition) throw new Error(description); }
+const sequence = async () => {
+  const wait = () => new Promise(resolve => setTimeout(resolve, 25));
+  const code = (index) => sent[index].text.match(/\b[A-F0-9]{10}\b/)[0];
+  rpc('requestCode',{email:'unknown@example.com'});
+  check(!sent.length, 'unknown email received a code');
+  check(rpc('card',{}).signedOut, 'missing token accepted');
+  $('email').value = 'at@example.com';
+  $('email-form').requestSubmit();
+  await wait();
+  check(!$('code-form').hidden && sent.length === 1, 'email request UI');
+  rpc('requestCode',{email:'at@example.com'});
+  check(sent.length === 1, 'resend cooldown');
+  check(rpc('verifyCode',{email:'at@example.com',code:code(0) === '0000000000' ? '1111111111' : '0000000000'}).error, 'wrong code accepted');
+  $('code').value = code(0);
+  $('code-form').requestSubmit();
+  await wait();
+  check(!$('workspace').hidden, 'verify code UI');
+  const token = session.token;
+  check(rpc('verifyCode',{email:'at@example.com',code:code(0)}).error, 'code reuse accepted');
+  check(rpc('card',{token,competition:'Music',id:'P2'}).error, 'unassigned competition leak');
+  $('query').value = 'Sample';
+  $('search').requestSubmit();
+  await wait();
+  $('results').querySelector('button').click();
+  await wait();
+  check($('details').textContent.includes('2000-01-01'), 'participant details missing');
+  $('criteria').querySelectorAll('input').forEach((input,i) => input.value = i * 10);
+  $('scorecard').requestSubmit();
+  await wait();
+  check($('status').textContent.includes('Revision 1') && tabs.Scores_AT.length === 2, 'score save UI');
+  const criteria = session.card.criteria;
+  const data = {token, competition:'Dance', id:'P1', revision:'1', criteria, scores:{rhythm:5,style:6}, requestId:crypto.randomUUID()};
+  check(rpc('save',{...data,scores:{rhythm:11,style:6}}).error, 'invalid score accepted');
+  check(rpc('save',data).saved.revision === '2', 'edit failed');
+  check(rpc('save',data).saved.revision === '2' && tabs.Scores_AT.length === 3, 'duplicate submission');
+  tabs.Criteria[1][3]='closed';
+  check(rpc('save',{...data,requestId:crypto.randomUUID(),revision:'2'}).error, 'closed event accepted score');
+  rpc('requestCode',{email:'aj@example.org'});
+  const ajCode = code(1);
+  const saved = JSON.parse(properties.get('code:AJ'));
+  properties.set('code:AJ',JSON.stringify({...saved,at:Date.now()-11*MINUTE}));
+  check(rpc('verifyCode',{email:'aj@example.org',code:ajCode}).error, 'expired code accepted');
+  properties.set('code:AJ',JSON.stringify({...saved,attempts:5}));
+  check(rpc('verifyCode',{email:'aj@example.org',code:ajCode}).error, 'attempt cap not enforced');
+  properties.set('code:AJ',JSON.stringify(saved));
+  const aj = rpc('verifyCode',{email:'aj@example.org',code:ajCode});
+  check(rpc('card',{token:aj.token,competition:'Dance',id:'P1'}).history.length === 0, 'another judge history leaked');
+  check(document.documentElement.scrollWidth <= window.innerWidth, 'layout overflow');
+  $('sign-out').click();
+  await wait();
+  check(!$('person').textContent && rpc('card',{token}).signedOut, 'sign-out failed');
+  document.body.dataset.result='passed';
+};
+sequence().catch(error => {document.body.dataset.result='failed';document.body.dataset.error=error.message;});
+'''
+
+
+def read(name):
+    return (ROOT / name).read_text(encoding='utf8')
+
+
+with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+    root = pathlib.Path(folder)
+    html = read('Index.html').replace("<?!= include_('Styles'); ?>", read('Styles.html'))
+    html = html.replace("<?!= include_('Client'); ?>", f'<script>{MOCK}\n{read("Code.gs")}</script>\n{read("Client.html")}\n<script>{TEST}</script>')
+    page = root / 'smoke.html'
+    page.write_text(html, encoding='utf8')
+    for width in (390, 1200):
+        result = subprocess.run([EDGE, '--headless', '--disable-gpu', '--no-first-run', '--dump-dom',
+                                 '--virtual-time-budget=4000', f'--window-size={width},900',
+                                 f'--user-data-dir={root / str(width)}', page.as_uri()],
+                                capture_output=True, timeout=25, check=True)
+        if b'data-result="passed"' not in result.stdout:
+            print(next((line for line in result.stdout.splitlines() if line.startswith(b'<body')), result.stderr[-800:]))
+            raise SystemExit('Portal smoke test failed')
+        print(f'{width}px: email code, participant search, save/revise, access checks and sign-out passed')

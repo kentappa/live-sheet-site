@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0
+
+- Run Final Test entirely on Google Apps Script instead of Cloud Run.
+- Verify judges by one-time email codes and preserve competition access controls and score history.
+
 ## 1.2.0
 
 - Add Final Test, a separate Google-authenticated judges portal with competition-scoped participant search and configurable scorecards.

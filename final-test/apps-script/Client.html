@@ -1,3 +1,4 @@
+<script>
 'use strict';
 
 const $ = (id) => document.getElementById(id);
@@ -20,24 +21,28 @@ function reset(message = '') {
   session.pending = false;
   $('workspace').hidden = $('sign-out').hidden = true;
   $('signin').hidden = false;
-  $('google-button').inert = false;
+  $('signin').inert = false;
+  $('code-form').hidden = true;
+  $('email').value = $('code').value = '';
+  $('send-code').textContent = 'Send sign-in code';
   $('query').value = '';
   $('competition').replaceChildren();
   $('results').replaceChildren();
   clearCard();
-  window.google?.accounts.id.disableAutoSelect();
+
   status(message);
 }
 
-async function api(path, body) {
-  const response = await fetch(`/api/${path}`, {
-    method: body ? 'POST' : 'GET',
-    headers: { Authorization: `Bearer ${session.token}`, ...(body ? {'Content-Type': 'application/json'} : {}) },
-    body: body ? JSON.stringify(body) : undefined,
+function api(action, data = {}) {
+  return new Promise((resolve, reject) => {
+    google.script.run
+      .withFailureHandler(() => reject(new Error('Request failed. Try again.')))
+      .withSuccessHandler((result) => {
+        if (result.error) reject(Object.assign(new Error(result.error), {signedOut: result.signedOut}));
+        else resolve(result);
+      })
+      .rpc(action, {token: session.token, ...data});
   });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw Object.assign(new Error(data.error || 'Request failed. Try again.'), {code: response.status});
-  return data;
 }
 
 async function run(action) {
@@ -45,49 +50,49 @@ async function run(action) {
   const generation = session.generation;
   const current = () => generation === session.generation;
   session.pending = true;
-  $('workspace').inert = true;
+  $('workspace').inert = $('signin').inert = true;
   try { await action(current); }
   catch (error) {
     if (current()) {
-      if (error.code === 401 || error.code === 403 && $('workspace').hidden) reset(error.message);
+      if (error.signedOut) reset(error.message);
       else status(error.message || 'Request failed. Try again.');
     }
   } finally {
     if (current()) session.pending = false;
-    if (!session.pending) $('workspace').inert = false;
+    if (!session.pending) $('workspace').inert = $('signin').inert = false;
   }
 }
 
-async function start() {
-  try {
-    const response = await fetch('/api/config');
-    const { clientId } = await response.json();
-    if (!response.ok || !clientId || !window.google?.accounts.id) throw new Error();
-    google.accounts.id.initialize({client_id: clientId, callback: ({credential}) => {
-      reset();
-      session.token = credential;
-      $('google-button').inert = true;
-      status('Checking judge access…');
-      run(async (current) => {
-        try {
-          const data = await api('me');
-          if (!current()) return;
-          $('judge').textContent = `JUDGE ${data.judge}`;
-          for (const name of data.competitions) $('competition').add(new Option(name, name));
-          $('signin').hidden = true;
-          $('workspace').hidden = $('sign-out').hidden = false;
-          $('search').querySelector('button').disabled = !data.competitions.length;
-          status(data.competitions.length ? '' : 'No competitions are assigned to this account yet.');
-        } finally {
-          if (current()) $('google-button').inert = false;
-        }
-      });
-    }});
-    google.accounts.id.renderButton($('google-button'), {theme: 'outline', size: 'large'});
-  } catch {
-    status('Google sign-in could not load. Reload the page or contact your event organizer.');
-  }
-}
+$('email-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  run(async (current) => {
+    status('Requesting a sign-in code…');
+    await api('requestCode', {email: $('email').value});
+    if (!current()) return;
+    $('code-form').hidden = false;
+    $('send-code').textContent = 'Resend code';
+    status('If that email is approved, check your inbox or spam folder. Wait at least two minutes before resending.');
+  });
+});
+
+$('code-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const email = $('email').value;
+  const code = $('code').value;
+  run(async (current) => {
+    status('Verifying your code…');
+    const data = await api('verifyCode', {email, code});
+    if (!current()) return;
+    session.token = data.token;
+    $('code').value = '';
+    $('judge').textContent = `JUDGE ${data.judge}`;
+    for (const name of data.competitions) $('competition').add(new Option(name, name));
+    $('signin').hidden = true;
+    $('workspace').hidden = $('sign-out').hidden = false;
+    $('search').querySelector('button').disabled = !data.competitions.length;
+    status(data.competitions.length ? '' : 'No competitions are assigned to this account yet.');
+  });
+});
 
 function renderHistory(history) {
   $('history').hidden = !history.length;
@@ -129,7 +134,11 @@ function renderCard(data, competition) {
   $('cards').scrollIntoView({block: 'start'});
 }
 
-$('sign-out').addEventListener('click', () => reset('Signed out.'));
+$('sign-out').addEventListener('click', () => {
+  api('signOut').catch(() => {});
+  reset('Signed out.');
+});
+window.addEventListener('pagehide', () => reset());
 $('competition').addEventListener('change', () => {
   clearCard();
   $('results').replaceChildren();
@@ -179,4 +188,4 @@ $('scorecard').addEventListener('submit', (event) => {
     status(`Scorecard saved. Revision ${data.saved.revision}.`);
   });
 });
-start();
+</script>
