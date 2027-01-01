@@ -226,7 +226,14 @@ function decode_(row) { return {revision: row.revision, timestamp: row.timestamp
 function card_(judge, data) {
   const competition = competition_(judge, data);
   const participant = participant_(competition, data.id);
-  return {participant, ...rules_(competition), history: history_(judge, competition, participant.id).reverse().map(decode_)};
+  try {
+    const rules = rules_(competition);
+    return {participant, ...rules, history: history_(judge, competition, participant.id).reverse().map(decode_)};
+  } catch (error) {
+    const hint = error.publicMessage || error.setupHint || 'Check that your judge’s score tab exists and its saved rows are intact.';
+    console.warn('Scorecard unavailable: ' + hint);
+    return {participant, criteria: [], enabled: false, history: [], scorecardIssue: hint};
+  }
 }
 
 function save_(judge, data) {

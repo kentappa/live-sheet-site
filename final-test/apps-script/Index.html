@@ -34,15 +34,19 @@
         <ul id="results" class="results" aria-label="Participants"></ul>
       </div>
       <div class="cards" id="cards" hidden>
-        <section class="panel"><div class="eyebrow">PARTICIPANT</div><h2 id="person"></h2><dl id="details"></dl></section>
+        <section class="panel"><div class="eyebrow">PARTICIPANT</div><h2 id="person"></h2>
+          <table class="profile" aria-label="Participant details"><tbody id="details"></tbody></table>
+        </section>
         <section class="panel"><div class="eyebrow">JUDGING</div><h2>Scorecard</h2>
+          <p id="card-competition" class="card-competition"></p>
+          <p id="card-message" class="notice" role="status" hidden></p>
           <form id="scorecard"><fieldset id="marking"><legend>Whole numbers from 0 to 10</legend><div id="criteria"></div><button id="save">Save scorecard</button></fieldset></form>
           <details id="history" hidden><summary>Score history</summary><ol id="revisions"></ol></details>
         </section>
       </div>
     </section>
   </main>
-  <footer class="wrap">Final Test · v1.3.1</footer>
+  <footer class="wrap">Final Test · v1.3.2</footer>
   <?!= include_('Client'); ?>
 </body>
 </html>

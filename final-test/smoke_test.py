@@ -72,9 +72,9 @@ const sequence = async () => {
   $('query').value = 'Sample';
   $('search').requestSubmit();
   await wait();
-  $('results').querySelector('button').click();
-  await wait();
-  check($('details').textContent.includes('2000-01-01'), 'participant details missing');
+  check(!$('cards').hidden && $('details').rows.length === 6, 'single result did not open full participant table');
+  check($('details').textContent.includes('2000-01-01') && $('details').querySelector('th[scope=row]'), 'participant labels or date missing');
+  check(!$('scorecard').hidden && $('criteria').querySelectorAll('input').length === 2, 'scorecard missing');
   $('criteria').querySelectorAll('input').forEach((input,i) => input.value = i * 10);
   $('scorecard').requestSubmit();
   await wait();
@@ -96,6 +96,15 @@ const sequence = async () => {
   properties.set('code:AJ',JSON.stringify(saved));
   const aj = rpc('verifyCode',{email:'aj@example.org',code:ajCode});
   check(rpc('card',{token:aj.token,competition:'Dance',id:'P1'}).history.length === 0, 'another judge history leaked');
+  tabs.Master.push(['P3','Sample Second','','','','Dance']);
+  $('search').requestSubmit();
+  await wait();
+  check($('cards').hidden && $('results').querySelectorAll('button').length === 2, 'multiple results should wait for selection');
+  tabs.Scores_AT[0] = ['bad header'];
+  $('results').querySelector('button').click();
+  await wait();
+  check(!$('cards').hidden && $('details').rows.length === 6 && $('scorecard').hidden, 'broken scorecard hid participant details');
+  check($('card-message').textContent.includes('Scores_AT row 1 must be'), 'scorecard setup hint missing');
   check(document.documentElement.scrollWidth <= window.innerWidth, 'layout overflow');
   $('sign-out').click();
   await wait();

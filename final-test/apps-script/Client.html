@@ -12,6 +12,9 @@ function clearCard() {
   session.card = session.submission = null;
   $('cards').hidden = true;
   $('person').textContent = '';
+  $('card-competition').textContent = '';
+  $('card-message').textContent = '';
+  $('card-message').hidden = true;
   for (const id of ['criteria', 'revisions', 'details']) $(id).replaceChildren();
 }
 
@@ -108,13 +111,20 @@ function renderHistory(history) {
 function renderCard(data, competition) {
   session.card = {...data, competition};
   $('person').textContent = data.participant.name;
-  for (const [key, label] of [['id', 'Participant ID'], ['ph no', 'Phone'], ['email id', 'Email'], ['dob', 'Date of birth'], ['comps', 'Competitions']]) {
-    const term = document.createElement('dt');
-    const value = document.createElement('dd');
-    term.textContent = label;
-    value.textContent = data.participant[key] || 'Not provided';
-    $('details').append(term, value);
+  for (const [key, label] of [['name', 'Name'], ['id', 'Participant ID'], ['ph no', 'Phone'], ['email id', 'Email'], ['dob', 'Date of birth'], ['comps', 'Competitions']]) {
+    const row = $('details').insertRow();
+    const heading = document.createElement('th');
+    heading.scope = 'row';
+    heading.textContent = label;
+    row.append(heading);
+    row.insertCell().textContent = data.participant[key] || 'Not provided';
   }
+  $('card-competition').textContent = `Competition: ${competition}`;
+  $('scorecard').hidden = Boolean(data.scorecardIssue);
+  const message = data.scorecardIssue ? `Scorecard unavailable. ${data.scorecardIssue}`
+    : data.enabled ? '' : 'Scoring is closed. Saved scores are read-only.';
+  $('card-message').textContent = message;
+  $('card-message').hidden = !message;
   const previous = new Map(data.history[0]?.scores.map(s => [s.key, s.value]) ?? []);
   data.criteria.forEach((criterion, index) => {
     const label = document.createElement('label');
@@ -130,7 +140,7 @@ function renderCard(data, competition) {
   $('marking').disabled = !data.enabled;
   renderHistory(data.history);
   $('cards').hidden = false;
-  status(data.enabled ? `Scorecard opened for ${data.participant.name}.` : 'Scoring is closed. Saved scores are read-only.');
+  status(`Viewing ${data.participant.name} · ${data.participant.id}`);
   $('cards').scrollIntoView({block: 'start'});
 }
 
@@ -144,6 +154,13 @@ $('competition').addEventListener('change', () => {
   $('results').replaceChildren();
   status('');
 });
+async function openParticipant(competition, id, current) {
+  clearCard();
+  status('Opening participant and scorecard…');
+  const card = await api('card', {competition, id});
+  if (current()) renderCard(card, competition);
+}
+
 $('search').addEventListener('submit', (event) => {
   event.preventDefault();
   const competition = $('competition').value;
@@ -157,17 +174,18 @@ $('search').addEventListener('submit', (event) => {
     for (const match of data.results) {
       const item = document.createElement('li');
       const button = document.createElement('button');
-      button.textContent = `${match.name} · ${match.id}`;
-      button.addEventListener('click', () => run(async (isCurrent) => {
-        clearCard();
-        status('Opening scorecard…');
-        const card = await api('card', {competition, id: match.id});
-        if (isCurrent()) renderCard(card, competition);
-      }));
+      button.textContent = `View participant and scorecard: ${match.name} · ${match.id}`;
+      button.addEventListener('click', () => run((isCurrent) => openParticipant(competition, match.id, isCurrent)));
       item.append(button);
       $('results').append(item);
     }
-    status(data.more ? 'Showing the first 30 matches. Refine your search to find more.' : `${data.results.length} match${data.results.length === 1 ? '' : 'es'}.`);
+    if (data.results.length === 1) {
+      await openParticipant(competition, data.results[0].id, current);
+    } else if (data.more) {
+      status('Showing the first 30 matches. Choose a participant or refine your search.');
+    } else {
+      status(data.results.length ? `${data.results.length} matches. Choose a participant below.` : 'No participants matched your search.');
+    }
   });
 });
 $('scorecard').addEventListener('submit', (event) => {

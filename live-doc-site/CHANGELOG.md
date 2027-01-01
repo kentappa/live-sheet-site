@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.2
+
+- Open single participant matches automatically and show all profile fields in a labeled table.
+- Show scorecard setup problems next to the profile instead of hiding the whole card.
+
 ## 1.3.1
 
 - Log actionable workbook and email setup failures for Final Test without exposing private values to visitors or logs.
