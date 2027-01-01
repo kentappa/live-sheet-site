@@ -20,13 +20,20 @@ const tabs = {
   Scores_AT:[header], Scores_AJ:[header],
 };
 const PropertiesService = {getScriptProperties: () => ({getProperty: k => properties.get(k), setProperty: (k,v) => properties.set(k,v), deleteProperty: k => properties.delete(k)})};
-const SheetsFixture = {getSheetByName: tab => ({getLastRow: () => tabs[tab].length, getRange: (row, col, n, width) => ({
-  getDisplayValues: () => {
-    sheetReads.push(tab);
-    return tabs[tab].slice(row-1,row-1+n).map(v => Array.from({length:width}, (_,i) => v[i+col-1] ?? ''));
+const SheetsFixture = {getSheetByName: tab => ({getLastRow: () => tabs[tab].length, getMaxColumns: () => 26,
+  getRange: (row, col, n = 1, width = 1) => {
+    const read = () => tabs[tab].slice(row-1,row-1+n).map(v => Array.from({length:width}, (_,i) => v[i+col-1] ?? ''));
+    return {
+      getDisplayValues: () => {sheetReads.push(tab); return read();},
+      getDisplayValue: () => read()[0]?.[0] ?? '',
+      isBlank: () => read().flat().every(v => v === ''),
+      setNumberFormat: () => ({setValues: values => values.forEach((v,i) => {
+        const destination = tabs[tab][row-1+i] ??= [];
+        v.forEach((value,j) => destination[col-1+j] = value);
+      })}),
+    };
   },
-  setNumberFormat: () => ({setValues: ([v]) => {tabs[tab][row-1] = v;}}),
-})})};
+})};
 const SpreadsheetApp = {openById: () => {workbookOpens++; return SheetsFixture;}, flush() {}};
 const LockService = {getScriptLock: () => ({tryLock: () => true, releaseLock() {}})};
 const MailApp = {getRemainingDailyQuota: () => 100, sendEmail: (email, subject, text) => sent.push({email,text})};
@@ -87,10 +94,19 @@ const sequence = async () => {
   $('scorecard').requestSubmit();
   await wait();
   check($('status').textContent.includes('Revision 1') && tabs.Scores_AT.length === 2, 'score save UI');
+  check(tabs.Scores_AT[0][6] === 'score summary' && tabs.Scores_AT[1][6] === 'Rhythm: 0/10 · Style: 10/10', 'sheet score summary missing');
+  const originalScores = tabs.Scores_AT[1][5];
+  // Simulate a score tab saved by the old release, before column G existed.
+  tabs.Scores_AT.forEach(row => row.length = 6);
   const criteria = session.card.criteria;
   const data = {token, competition:'Dance', id:'P1', revision:'1', criteria, scores:{rhythm:5,style:6}, requestId:crypto.randomUUID()};
   check(rpc('save',{...data,scores:{rhythm:11,style:6}}).error, 'invalid score accepted');
+  tabs.Scores_AT[0][6] = 'organizer notes';
+  check(rpc('save',data).error.includes('Column G') && tabs.Scores_AT[0][6] === 'organizer notes', 'overwrote an occupied column');
+  tabs.Scores_AT[0].length = 6;
   check(rpc('save',data).saved.revision === '2', 'edit failed');
+  check(tabs.Scores_AT[1][5] === originalScores && tabs.Scores_AT[1][6] === 'Rhythm: 0/10 · Style: 10/10', 'old score was not backfilled safely');
+  check(tabs.Scores_AT[2][6] === 'Rhythm: 5/10 · Style: 6/10', 'new revision summary missing');
   check(rpc('save',data).saved.revision === '2' && tabs.Scores_AT.length === 3, 'duplicate submission');
   tabs.Criteria[1][3]='closed';
   check(rpc('save',{...data,requestId:crypto.randomUUID(),revision:'2'}).error, 'closed event accepted score');

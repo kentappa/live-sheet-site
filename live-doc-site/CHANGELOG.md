@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.4
+
+- Add a readable score summary to both judge tabs and fill it for existing scores without changing the original score history.
+
 ## 1.3.3
 
 - Return a single participant match with its scorecard in one request, without reading the judge and participant sheets twice.

@@ -273,10 +273,37 @@ function save_(judge, data) {
   }
   const value = {revision: String(rows.length + 1), timestamp: new Date().toISOString(), scores: criteria.map(c => ({...c, value: scores[c.key]}))};
   const sheet = sheet_(SCORE_TABS.get(judge.judge));
-  const range = sheet.getRange(sheet.getLastRow() + 1, 1, 1, SCORE_HEADERS.length);
-  range.setNumberFormat('@').setValues([[value.timestamp, literal_(participant.id), literal_(competition), value.revision, data.requestId, JSON.stringify(value.scores)]]);
+  const lastRow = sheet.getLastRow();
+  initScoreSummary_(sheet, lastRow);
+  const range = sheet.getRange(lastRow + 1, 1, 1, SCORE_HEADERS.length + 1);
+  range.setNumberFormat('@').setValues([[value.timestamp, literal_(participant.id), literal_(competition), value.revision,
+    data.requestId, JSON.stringify(value.scores), scoreSummary_(value.scores)]]);
   SpreadsheetApp.flush();
   return {saved: value};
+}
+
+function initScoreSummary_(sheet, lastRow) {
+  const column = SCORE_HEADERS.length + 1;
+  if (sheet.getMaxColumns() < column) sheet.insertColumnAfter(column - 1);
+  const header = 'score summary';
+  if (sheet.getRange(1, column).getDisplayValue() === header) return;
+  const target = sheet.getRange(1, column, lastRow, 1);
+  if (!target.isBlank()) fail_('Column G is already in use on your score tab. Ask the organizer to make it available for score summaries.');
+  const summaries = [[header]];
+  if (lastRow > 1) {
+    for (const [raw] of sheet.getRange(2, column - 1, lastRow - 1, 1).getDisplayValues()) {
+      let summary = '';
+      try { summary = scoreSummary_(JSON.parse(raw)); } catch { /* Leave invalid legacy data untouched. */ }
+      summaries.push([summary]);
+    }
+  }
+  target.setNumberFormat('@').setValues(summaries);
+}
+
+function scoreSummary_(scores) {
+  if (!Array.isArray(scores)) return '';
+  return literal_(scores.filter(score => score && typeof score.label === 'string' && Number.isInteger(score.value))
+    .map(score => `${score.label}: ${score.value}/10`).join(' · '));
 }
 
 function literal_(value) { return /^[=']/.test(value) ? "'" + value : value; }
