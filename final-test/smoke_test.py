@@ -9,6 +9,8 @@ EDGE = sys.argv[1] if len(sys.argv) > 1 else r'C:\Program Files (x86)\Microsoft\
 
 MOCK = r'''
 const sent = [];
+const browserCalls = [], sheetReads = [];
+let workbookOpens = 0;
 const properties = new Map([['SPREADSHEET_ID', 'fixture']]);
 const header = ['timestamp','participant id','competition','revision','request id','scores'];
 const tabs = {
@@ -19,14 +21,17 @@ const tabs = {
 };
 const PropertiesService = {getScriptProperties: () => ({getProperty: k => properties.get(k), setProperty: (k,v) => properties.set(k,v), deleteProperty: k => properties.delete(k)})};
 const SheetsFixture = {getSheetByName: tab => ({getLastRow: () => tabs[tab].length, getRange: (row, col, n, width) => ({
-  getDisplayValues: () => tabs[tab].slice(row-1,row-1+n).map(v => Array.from({length:width}, (_,i) => v[i+col-1] ?? '')),
+  getDisplayValues: () => {
+    sheetReads.push(tab);
+    return tabs[tab].slice(row-1,row-1+n).map(v => Array.from({length:width}, (_,i) => v[i+col-1] ?? ''));
+  },
   setNumberFormat: () => ({setValues: ([v]) => {tabs[tab][row-1] = v;}}),
 })})};
-const SpreadsheetApp = {openById: () => SheetsFixture, flush() {}};
+const SpreadsheetApp = {openById: () => {workbookOpens++; return SheetsFixture;}, flush() {}};
 const LockService = {getScriptLock: () => ({tryLock: () => true, releaseLock() {}})};
 const MailApp = {getRemainingDailyQuota: () => 100, sendEmail: (email, subject, text) => sent.push({email,text})};
 const Utilities = {getUuid: () => crypto.randomUUID(), DigestAlgorithm:{SHA_256:0}, computeDigest: (_, v) => v, base64EncodeWebSafe: v => v};
-const google = {script:{run:{withFailureHandler(){return this;},withSuccessHandler(fn){this.onSuccess=fn;return this;},rpc(action,data){const call=this.onSuccess;Promise.resolve().then(()=>call(rpc(action,data)));}}}};
+const google = {script:{run:{withFailureHandler(){return this;},withSuccessHandler(fn){this.onSuccess=fn;return this;},rpc(action,data){browserCalls.push(action);const call=this.onSuccess;Promise.resolve().then(()=>call(rpc(action,data)));}}}};
 '''
 
 TEST = r'''
@@ -70,8 +75,11 @@ const sequence = async () => {
   check(rpc('verifyCode',{email:'at@example.com',code:code(0)}).error, 'code reuse accepted');
   check(rpc('card',{token,competition:'Music',id:'P2'}).error, 'unassigned competition leak');
   $('query').value = 'Sample';
+  browserCalls.length = sheetReads.length = workbookOpens = 0;
   $('search').requestSubmit();
   await wait();
+  check(browserCalls.join() === 'search', 'single match triggered a second browser request');
+  check(workbookOpens === 1 && sheetReads.join() === 'Judges,Master,Criteria,Scores_AT', 'single match re-opened or re-read the workbook');
   check(!$('cards').hidden && $('details').rows.length === 6, 'single result did not open full participant table');
   check($('details').textContent.includes('2000-01-01') && $('details').querySelector('th[scope=row]'), 'participant labels or date missing');
   check(!$('scorecard').hidden && $('criteria').querySelectorAll('input').length === 2, 'scorecard missing');
@@ -97,8 +105,10 @@ const sequence = async () => {
   const aj = rpc('verifyCode',{email:'aj@example.org',code:ajCode});
   check(rpc('card',{token:aj.token,competition:'Dance',id:'P1'}).history.length === 0, 'another judge history leaked');
   tabs.Master.push(['P3','Sample Second','','','','Dance']);
+  sheetReads.length = 0;
   $('search').requestSubmit();
   await wait();
+  check(sheetReads.join() === 'Judges,Master', 'multiple results loaded score data early');
   check($('cards').hidden && $('results').querySelectorAll('button').length === 2, 'multiple results should wait for selection');
   tabs.Scores_AT[0] = ['bad header'];
   $('results').querySelector('button').click();

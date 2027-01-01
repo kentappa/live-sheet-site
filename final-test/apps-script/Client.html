@@ -179,8 +179,8 @@ $('search').addEventListener('submit', (event) => {
       item.append(button);
       $('results').append(item);
     }
-    if (data.results.length === 1) {
-      await openParticipant(competition, data.results[0].id, current);
+    if (data.card) {
+      renderCard(data.card, competition);
     } else if (data.more) {
       status('Showing the first 30 matches. Choose a participant or refine your search.');
     } else {

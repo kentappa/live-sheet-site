@@ -2,6 +2,8 @@ const SCORE_TABS = new Map([['AT', 'Scores_AT'], ['AJ', 'Scores_AJ']]);
 const PARTICIPANT_HEADERS = ['id', 'name', 'ph no', 'email id', 'dob', 'comps'];
 const SCORE_HEADERS = ['timestamp', 'participant id', 'competition', 'revision', 'request id', 'scores'];
 const MINUTE = 60000;
+let workbookForRequest;
+const sheetsForRequest = new Map();
 
 function doGet() {
   return HtmlService.createTemplateFromFile('Index').evaluate()
@@ -28,6 +30,9 @@ function rpc(action, data) {
     if (error.publicMessage) return {error: error.publicMessage, signedOut: error.signedOut};
     console.error('Portal request failed: ' + (error.setupHint || 'Unexpected Apps Script error.'));
     return {error: 'The portal could not complete your request. Try again or contact the organizer.'};
+  } finally {
+    workbookForRequest = undefined;
+    sheetsForRequest.clear();
   }
 }
 
@@ -48,17 +53,20 @@ function setupError_(hint) {
 }
 
 function sheet_(tab) {
-  const id = (props_().getProperty('SPREADSHEET_ID') || '').trim();
-  if (!id) throw setupError_('SPREADSHEET_ID is missing in Script properties.');
-  if (!/^[A-Za-z0-9_-]+$/.test(id)) throw setupError_('SPREADSHEET_ID must be the ID only, not the full URL.');
-  let workbook;
-  try {
-    workbook = SpreadsheetApp.openById(id);
-  } catch {
-    throw setupError_('Could not open the workbook. Check the spreadsheet ID, owner access, and spreadsheet permission.');
+  if (sheetsForRequest.has(tab)) return sheetsForRequest.get(tab);
+  if (!workbookForRequest) {
+    const id = (props_().getProperty('SPREADSHEET_ID') || '').trim();
+    if (!id) throw setupError_('SPREADSHEET_ID is missing in Script properties.');
+    if (!/^[A-Za-z0-9_-]+$/.test(id)) throw setupError_('SPREADSHEET_ID must be the ID only, not the full URL.');
+    try {
+      workbookForRequest = SpreadsheetApp.openById(id);
+    } catch {
+      throw setupError_('Could not open the workbook. Check the spreadsheet ID, owner access, and spreadsheet permission.');
+    }
   }
-  const sheet = workbook.getSheetByName(tab);
+  const sheet = workbookForRequest.getSheetByName(tab);
   if (!sheet) throw setupError_(`Workbook tab missing: ${tab}.`);
+  sheetsForRequest.set(tab, sheet);
   return sheet;
 }
 
@@ -205,7 +213,11 @@ function search_(judge, data) {
   const query = typeof data.query === 'string' ? data.query.trim().toLowerCase() : '';
   if (!query || query.length > 100) fail_('Enter a name or participant ID.');
   const matches = participants_(competition).filter(row => [row.id, row.name].some(value => value.toLowerCase().includes(query)));
-  return {results: matches.slice(0, 30).map(({id, name}) => ({id, name})), more: matches.length > 30};
+  return {
+    results: matches.slice(0, 30).map(({id, name}) => ({id, name})),
+    more: matches.length > 30,
+    card: matches.length === 1 ? participantCard_(judge, competition, matches[0]) : null,
+  };
 }
 
 function rules_(competition) {
@@ -225,7 +237,10 @@ function decode_(row) { return {revision: row.revision, timestamp: row.timestamp
 
 function card_(judge, data) {
   const competition = competition_(judge, data);
-  const participant = participant_(competition, data.id);
+  return participantCard_(judge, competition, participant_(competition, data.id));
+}
+
+function participantCard_(judge, competition, participant) {
   try {
     const rules = rules_(competition);
     return {participant, ...rules, history: history_(judge, competition, participant.id).reverse().map(decode_)};

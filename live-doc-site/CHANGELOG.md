@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.3
+
+- Return a single participant match with its scorecard in one request, without reading the judge and participant sheets twice.
+- Reuse the workbook and sheet handles within a request without caching private records between requests.
+
 ## 1.3.2
 
 - Open single participant matches automatically and show all profile fields in a labeled table.
