@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0
+
+- Add Final Test, a separate Google-authenticated judges portal with competition-scoped participant search and configurable scorecards.
+- Save judging revisions in private AT and AJ score tabs without changing the existing GitHub Pages sites.
+
 ## 1.1.1
 
 - Fix Test 2's read-only permission mismatch by using the advanced Google Sheets service.

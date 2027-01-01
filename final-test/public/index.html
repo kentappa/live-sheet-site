@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Final Test · Judges Portal</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script src="https://accounts.google.com/gsi/client" defer></script>
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <header class="masthead"><div class="wrap bar"><div><div class="eyebrow">FINAL TEST / EVENT OPERATIONS</div><h1>Judges Portal</h1></div><button id="sign-out" class="quiet" hidden>Sign out</button></div></header>
+  <main class="wrap">
+    <p id="status" class="notice" role="status" aria-live="polite" hidden></p>
+    <section id="signin" class="panel welcome">
+      <div class="eyebrow">JUDGES ONLY</div>
+      <h2>Ready to judge?</h2>
+      <p>Sign in using the Google account approved by your event organizer.</p>
+      <div id="google-button"></div>
+    </section>
+    <section id="workspace" hidden aria-label="Judging workspace">
+      <div class="panel"><div class="eyebrow" id="judge"></div><h2>Find a participant</h2>
+        <form id="search" class="search">
+          <label>Competition<select id="competition" required></select></label>
+          <label>Name or ID<input id="query" type="search" maxlength="100" required></label>
+          <button>Search</button>
+        </form>
+        <ul id="results" class="results" aria-label="Participants"></ul>
+      </div>
+      <div class="cards" id="cards" hidden>
+        <section class="panel"><div class="eyebrow">PARTICIPANT</div><h2 id="person"></h2><dl id="details"></dl></section>
+        <section class="panel"><div class="eyebrow">JUDGING</div><h2>Scorecard</h2>
+          <form id="scorecard"><fieldset id="marking"><legend>Whole numbers from 0 to 10</legend><div id="criteria"></div><button id="save">Save scorecard</button></fieldset></form>
+          <details id="history" hidden><summary>Score history</summary><ol id="revisions"></ol></details>
+        </section>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">Final Test · v1.2.0</footer>
+</body>
+</html>
