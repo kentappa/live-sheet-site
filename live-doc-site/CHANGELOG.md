@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1
+
+- Fix malformed portal markup that prevented Apps Script from serving the page. Embed the circular logo as an image and check the assembled HTML in the smoke test.
+
 ## 1.4.0
 
 - Simplify the Judges Portal header and add the circular foundation mark.

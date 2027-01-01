@@ -3,6 +3,7 @@ import pathlib
 import subprocess
 import sys
 import tempfile
+from html.parser import HTMLParser
 
 ROOT = pathlib.Path(__file__).resolve().parent / 'apps-script'
 EDGE = sys.argv[1] if len(sys.argv) > 1 else r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
@@ -55,6 +56,8 @@ TEST = r'''
 function check(condition, description) { if (!condition) throw new Error(description); }
 const sequence = async () => {
   const wait = () => new Promise(resolve => setTimeout(resolve, 25));
+  check(document.querySelector('.masthead h1').textContent === 'Judges Portal', 'portal heading was split');
+  await document.querySelector('.brand-logo').decode();
   const code = (index) => sent[index].text.match(/\b[A-F0-9]{10}\b/)[0];
   const logs = [];
   const logError = console.error;
@@ -182,10 +185,32 @@ def read(name):
     return (ROOT / name).read_text(encoding='utf8')
 
 
+class BalancedMarkup(HTMLParser):
+    void = set('area base br col embed hr img input link meta param source track wbr'.split())
+
+    def __init__(self):
+        super().__init__()
+        self.stack = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag not in self.void:
+            self.stack.append(tag)
+
+    def handle_endtag(self, tag):
+        if not self.stack or self.stack[-1] != tag:
+            raise ValueError(f'Unexpected closing tag </{tag}> at {self.getpos()}')
+        self.stack.pop()
+
+
 with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
     root = pathlib.Path(folder)
     html = read('Index.html').replace("<?!= include_('Styles'); ?>", read('Styles.html'))
     html = html.replace("<?!= include_('Client'); ?>", f'<script>{MOCK}\n{read("Code.gs")}\n{read("GoogleAuth.gs")}</script>\n{read("Client.html")}\n<script>{TEST}</script>')
+    markup = BalancedMarkup()
+    markup.feed(html)
+    markup.close()
+    if markup.stack:
+        raise ValueError(f'Unclosed HTML tags: {markup.stack}')
     page = root / 'smoke.html'
     page.write_text(html, encoding='utf8')
     for width in (390, 1200):

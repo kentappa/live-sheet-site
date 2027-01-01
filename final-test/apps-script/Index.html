@@ -9,28 +9,10 @@
 </head>
 <body>
   <header class="masthead"><div class="wrap bar">
-    <h1>Ju</h1>dges Portal</h1>
+    <h1>Judges Portal</h1>
     <div class="header-tools">
       <button id="sign-out" class="quiet" hidden>Sign out</button>
-      <svg class="brand-logo" viewBox="0 0 100 100" role="img" aria-label="Light of the Self Foundation · Atmajyoti Vishwa Gurukul">
-        <defs>
-          <path id="logo-top" d="M 10,55 A 40,40 0 1,1 90,55"</defs>/>
-          <path id="logo-bottom" d="M 15,70 A 40,40 0 0,0 85,70"/>
-          <path id="logo-petal" d="M50 20C46 26 39 28 42 34C44 39 56 39 58 34C61 28 54 26 50 20Z"/>
-          <clipPath id="logo-edge"><circle cx="50" cy="50" r="49"/></clipPath>
-        </defs>
-        <g clip-path="url(#logo-edge)">
-          <circle cx="50" cy="50" r="49" fill="#f1f1f1"/>
-          <path d="M0 57Q50 94 100 57V100H0Z" fill="#0c4395"/>
-          <circle cx="50" cy="51" r="36" fill="#efb719"/>
-          <g fill="#1e51a2"><use href="#logo-petal"/><use href="#logo-petal" transform="rotate(45 50 51)"/><use href="#logo-petal" transform="rotate(90 50 51)"/><use href="#logo-petal" transform="rotate(135 50 51)"/><use href="#logo-petal" transform="rotate(180 50 51)"/><use href="#logo-petal" transform="rotate(225 50 51)"/><use href="#logo-petal" transform="rotate(270 50 51)"/><use href="#logo-petal" transform="rotate(315 50 51)"/></g>
-          <circle cx="50" cy="51" r="18" fill="#2261bb" stroke="white" stroke-width=".8"/>
-          <path d="M50 62C27 48 42 40 50 48C58 40 73 48 50 62Z" fill="white"/>
-          <path d="M50 47C45 44 50 41 50 38C53 41 53 45 50 47Z" fill="#ffc21f"/>
-          <text font-family="Georgia,serif" font-size="4.6" font-weight="bold" letter-spacing=".65"><textPath href="#logo-top" startOffset="50%" text-anchor="middle">LIGHT OF THE SELF FOUNDATION</textPath></text>
-          <text fill="white" font-size="4.2"><textPath href="#logo-bottom" startOffset="50%" text-anchor="middle">Atmajyoti Vishwa Gurukul</textPath></text>
-        </g>
-      </svg>
+      <img class="brand-logo" alt="Light of the Self Foundation · Atmajyoti Vishwa Gurukul" width="100" height="100" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICAgICAgICA8ZGVmcz4KICAgICAgICAgIDxwYXRoIGlkPSJsb2dvLXRvcCIgZD0iTSAxMCw1NSBBIDQwLDQwIDAgMSwxIDkwLDU1Ii8+CiAgICAgICAgICA8cGF0aCBpZD0ibG9nby1ib3R0b20iIGQ9Ik0gMTUsNzAgQSA0MCw0MCAwIDAsMCA4NSw3MCIvPgogICAgICAgICAgPHBhdGggaWQ9ImxvZ28tcGV0YWwiIGQ9Ik01MCAyMEM0NiAyNiAzOSAyOCA0MiAzNEM0NCAzOSA1NiAzOSA1OCAzNEM2MSAyOCA1NCAyNiA1MCAyMFoiLz4KICAgICAgICAgIDxjbGlwUGF0aCBpZD0ibG9nby1lZGdlIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0OSIvPjwvY2xpcFBhdGg+CiAgICAgICAgPC9kZWZzPgogICAgICAgIDxnIGNsaXAtcGF0aD0idXJsKCNsb2dvLWVkZ2UpIj4KICAgICAgICAgIDxjaXJjbGUgY3g9IjUwIiBjeT0iNTAiIHI9IjQ5IiBmaWxsPSIjZjFmMWYxIi8+CiAgICAgICAgICA8cGF0aCBkPSJNMCA1N1E1MCA5NCAxMDAgNTdWMTAwSDBaIiBmaWxsPSIjMGM0Mzk1Ii8+CiAgICAgICAgICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjUxIiByPSIzNiIgZmlsbD0iI2VmYjcxOSIvPgogICAgICAgICAgPGcgZmlsbD0iIzFlNTFhMiI+PHVzZSBocmVmPSIjbG9nby1wZXRhbCIvPjx1c2UgaHJlZj0iI2xvZ28tcGV0YWwiIHRyYW5zZm9ybT0icm90YXRlKDQ1IDUwIDUxKSIvPjx1c2UgaHJlZj0iI2xvZ28tcGV0YWwiIHRyYW5zZm9ybT0icm90YXRlKDkwIDUwIDUxKSIvPjx1c2UgaHJlZj0iI2xvZ28tcGV0YWwiIHRyYW5zZm9ybT0icm90YXRlKDEzNSA1MCA1MSkiLz48dXNlIGhyZWY9IiNsb2dvLXBldGFsIiB0cmFuc2Zvcm09InJvdGF0ZSgxODAgNTAgNTEpIi8+PHVzZSBocmVmPSIjbG9nby1wZXRhbCIgdHJhbnNmb3JtPSJyb3RhdGUoMjI1IDUwIDUxKSIvPjx1c2UgaHJlZj0iI2xvZ28tcGV0YWwiIHRyYW5zZm9ybT0icm90YXRlKDI3MCA1MCA1MSkiLz48dXNlIGhyZWY9IiNsb2dvLXBldGFsIiB0cmFuc2Zvcm09InJvdGF0ZSgzMTUgNTAgNTEpIi8+PC9nPgogICAgICAgICAgPGNpcmNsZSBjeD0iNTAiIGN5PSI1MSIgcj0iMTgiIGZpbGw9IiMyMjYxYmIiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iLjgiLz4KICAgICAgICAgIDxwYXRoIGQ9Ik01MCA2MkMyNyA0OCA0MiA0MCA1MCA0OEM1OCA0MCA3MyA0OCA1MCA2MloiIGZpbGw9IndoaXRlIi8+CiAgICAgICAgICA8cGF0aCBkPSJNNTAgNDdDNDUgNDQgNTAgNDEgNTAgMzhDNTMgNDEgNTMgNDUgNTAgNDdaIiBmaWxsPSIjZmZjMjFmIi8+CiAgICAgICAgICA8dGV4dCBmb250LWZhbWlseT0iR2VvcmdpYSxzZXJpZiIgZm9udC1zaXplPSI0LjYiIGZvbnQtd2VpZ2h0PSJib2xkIiBsZXR0ZXItc3BhY2luZz0iLjY1Ij48dGV4dFBhdGggaHJlZj0iI2xvZ28tdG9wIiBzdGFydE9mZnNldD0iNTAlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5MSUdIVCBPRiBUSEUgU0VMRiBGT1VOREFUSU9OPC90ZXh0UGF0aD48L3RleHQ+CiAgICAgICAgICA8dGV4dCBmaWxsPSJ3aGl0ZSIgZm9udC1zaXplPSI0LjIiPjx0ZXh0UGF0aCBocmVmPSIjbG9nby1ib3R0b20iIHN0YXJ0T2Zmc2V0PSI1MCUiIHRleHQtYW5jaG9yPSJtaWRkbGUiPkF0bWFqeW90aSBWaXNod2EgR3VydWt1bDwvdGV4dFBhdGg+PC90ZXh0PgogICAgICAgIDwvZz4KICAgICAgPC9zdmc+">
     </div>
   </div></header>
   <main class="wrap">
@@ -40,10 +22,10 @@
       <h2>Ready to judge?</h2>
       <div id="google-option" hidden>
         <button id="google-start" type="button">Continue with Google</button>
-        <a id="google-link" target="_blank" rel="noopener noreferrer" hidden></a>Open Google sign-in in a new tab</a>
-        <p></p>Or use a code sent to your approved email address.</p>
+        <a id="google-link" target="_blank" rel="noopener noreferrer" hidden>Open Google sign-in in a new tab</a>
+        <p>Or use a code sent to your approved email address.</p>
       </div>
-      <p>Enter the em</p>ail address approved by your event organizer. We’ll send a one-time sign-in code.</p>
+      <p>Enter the email address approved by your event organizer. We’ll send a one-time sign-in code.</p>
       <form id="email-form" class="signin-form">
         <label>Email address<input id="email" type="email" maxlength="254" required autocomplete="email"></label>
         <button id="send-code">Send sign-in code</button>
@@ -80,7 +62,7 @@
       </div>
     </section>
   </main>
-  <footer class="wrap">Final Test · v1.4.0</footer>
+  <footer class="wrap">Final Test · v1.4.1</footer>
   <?!= include_('Client'); ?>
 </body>
 </html>
